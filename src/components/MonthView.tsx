@@ -34,6 +34,7 @@ export function MonthView({ month, onMonthChange, currency, members }: Props) {
   const [transactions, setTransactions] = useState<Transaction[] | null>(null);
   const [apiMissing, setApiMissing] = useState(false);
   const [person, setPerson] = useState<PersonFilter>(ALL_PEOPLE);
+  const [editing, setEditing] = useState<Transaction | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +66,18 @@ export function MonthView({ month, onMonthChange, currency, members }: Props) {
 
   async function handleAdd(input: TransactionInput) {
     await window.api.transactions.create(input);
-    // Se pasa al mes del movimiento nuevo y se quita el filtro de persona si lo ocultaría.
+    await showSaved(input);
+  }
+
+  async function handleUpdate(input: TransactionInput) {
+    if (!editing) return;
+    await window.api.transactions.update({ ...input, id: editing.id });
+    setEditing(null);
+    await showSaved(input);
+  }
+
+  // Se pasa al mes del movimiento guardado y se quita el filtro de persona si lo ocultaría.
+  async function showSaved(input: TransactionInput) {
     const next = viewAfterAdd(input, { month, person });
     if (next.person !== person) setPerson(next.person);
     if (next.month !== month) {
@@ -79,6 +91,7 @@ export function MonthView({ month, onMonthChange, currency, members }: Props) {
 
   async function handleDelete(id: number) {
     await window.api.transactions.delete(id);
+    if (editing?.id === id) setEditing(null);
     const list = await fetchMonth(month);
     if (list) setTransactions(list);
   }
@@ -119,11 +132,23 @@ export function MonthView({ month, onMonthChange, currency, members }: Props) {
             currency={currency}
           />
 
-          <TransactionForm
-            onAdd={handleAdd}
-            onDateChange={showMonthOf}
-            members={members.filter((m) => !m.archived)}
-          />
+          {editing && (
+            <TransactionForm
+              key={editing.id}
+              initial={editing}
+              onSubmit={handleUpdate}
+              onCancel={() => setEditing(null)}
+              members={members.filter((m) => !m.archived)}
+            />
+          )}
+          {/* Oculto (no desmontado) mientras se edita, para no perder un alta a medio escribir. */}
+          <div hidden={editing !== null}>
+            <TransactionForm
+              onSubmit={handleAdd}
+              onDateChange={showMonthOf}
+              members={members.filter((m) => !m.archived)}
+            />
+          </div>
 
           <CategoryDonut transactions={visible} currency={currency} />
 
@@ -138,6 +163,7 @@ export function MonthView({ month, onMonthChange, currency, members }: Props) {
             }
             onDelete={handleDelete}
             onToggleExcluded={handleToggleExcluded}
+            onEdit={setEditing}
           />
         </>
       )}

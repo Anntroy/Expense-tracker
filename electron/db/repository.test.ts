@@ -118,6 +118,91 @@ describe("listTransactions", () => {
   });
 });
 
+describe("updateTransaction", () => {
+  it("updates amount and category and returns the updated transaction", () => {
+    const created = repo.createTransaction(input({ amount: 10, category: "Comida" }));
+
+    const updated = repo.updateTransaction({ ...input({ amount: 0.29, category: "Ocio" }), id: created.id });
+
+    expect(updated).toEqual({ ...created, amount: 0.29, category: "Ocio" });
+    expect(repo.listTransactions("2026-09")).toEqual([updated]);
+    const raw = sqlite.prepare("select amount from transactions where id = ?").get(created.id) as {
+      amount: number;
+    };
+    expect(raw.amount).toBe(29);
+  });
+
+  it("updates the other fields and keeps whether it is excluded", () => {
+    const ana = repo.createMember("Ana");
+    const created = repo.createTransaction(input());
+    repo.setTransactionExcluded(created.id, true);
+
+    const updated = repo.updateTransaction({
+      id: created.id,
+      type: "income",
+      amount: 50,
+      category: "Salario",
+      description: "Extra",
+      date: "2026-10-01",
+      memberId: ana.id,
+    });
+
+    expect(updated).toEqual({
+      id: created.id,
+      type: "income",
+      amount: 50,
+      category: "Salario",
+      description: "Extra",
+      date: "2026-10-01",
+      memberId: ana.id,
+      excluded: true,
+    });
+    expect(repo.listTransactions("2026-09")).toEqual([]);
+    expect(repo.listTransactions("2026-10")).toEqual([updated]);
+  });
+
+  it("only changes the given transaction", () => {
+    const target = repo.createTransaction(input({ category: "Target" }));
+    const other = repo.createTransaction(input({ category: "Other" }));
+
+    repo.updateTransaction({ ...input({ category: "Changed" }), id: target.id });
+
+    const byId = new Map(repo.listTransactions("2026-09").map((t) => [t.id, t]));
+    expect(byId.get(target.id)?.category).toBe("Changed");
+    expect(byId.get(other.id)).toEqual(other);
+  });
+
+  it("rejects invalid input without changing anything", () => {
+    const created = repo.createTransaction(input());
+
+    expect(() => repo.updateTransaction({ ...input({ amount: 0 }), id: created.id })).toThrow();
+    expect(() => repo.updateTransaction({ ...input({ amount: -5 }), id: created.id })).toThrow();
+    expect(() => repo.updateTransaction({ ...input({ category: "   " }), id: created.id })).toThrow();
+    expect(() => repo.updateTransaction({ ...input(), id: 0 })).toThrow();
+
+    expect(repo.listTransactions("2026-09")).toEqual([created]);
+  });
+
+  it("rejects an archived or nonexistent member", () => {
+    const ana = repo.createMember("Ana");
+    repo.setMemberArchived(ana.id, true);
+    const created = repo.createTransaction(input());
+
+    expect(() => repo.updateTransaction({ ...input({ memberId: ana.id }), id: created.id })).toThrow(
+      /no existe o está archivado/,
+    );
+    expect(() => repo.updateTransaction({ ...input({ memberId: 999 }), id: created.id })).toThrow(
+      /no existe o está archivado/,
+    );
+    expect(repo.listTransactions("2026-09")).toEqual([created]);
+  });
+
+  it("throws when the transaction does not exist", () => {
+    expect(() => repo.updateTransaction({ ...input(), id: 999 })).toThrow(/movimiento no existe/);
+    expect(repo.listTransactions("2026-09")).toEqual([]);
+  });
+});
+
 describe("deleteTransaction", () => {
   it("removes only the given transaction", () => {
     const keep = repo.createTransaction(input({ category: "Keep" }));

@@ -6,6 +6,7 @@ import { createTransactionsRepository } from "./repository";
 export const {
   listTransactions,
   createTransaction,
+  updateTransaction,
   deleteTransaction,
   setTransactionExcluded,
   summaryByCategory,

@@ -19,6 +19,12 @@ export const TransactionInputSchema = z.object({
 
 export type TransactionInput = z.infer<typeof TransactionInputSchema>;
 
+export const UpdateTransactionSchema = TransactionInputSchema.extend({
+  id: z.number().int().positive(),
+});
+
+export type UpdateTransactionInput = z.infer<typeof UpdateTransactionSchema>;
+
 export const SetExcludedSchema = z.object({
   id: z.number().int().positive(),
   excluded: z.boolean(),
