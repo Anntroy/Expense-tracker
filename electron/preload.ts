@@ -10,7 +10,7 @@ import type {
   TransactionType,
   UnlockResult,
 } from "../src/lib/types";
-import type { MonthRange, TransactionInput } from "../src/lib/schema";
+import type { MonthRange, TransactionInput, UpdateTransactionInput } from "../src/lib/schema";
 import type { MonthKey } from "../src/lib/date";
 import type { ElectronApi } from "../src/lib/electron-api";
 
@@ -22,6 +22,8 @@ const api = {
       ipcRenderer.invoke("transactions:list", month),
     create: (input: TransactionInput): Promise<Transaction> =>
       ipcRenderer.invoke("transactions:create", input),
+    update: (input: UpdateTransactionInput): Promise<Transaction> =>
+      ipcRenderer.invoke("transactions:update", input),
     delete: (id: number): Promise<void> => ipcRenderer.invoke("transactions:delete", id),
     setExcluded: (id: number, excluded: boolean): Promise<void> =>
       ipcRenderer.invoke("transactions:setExcluded", id, excluded),

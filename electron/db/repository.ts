@@ -11,8 +11,10 @@ import {
   SetExcludedSchema,
   TransactionInputSchema,
   TransactionTypeSchema,
+  UpdateTransactionSchema,
   type MonthRange,
   type TransactionInput,
+  type UpdateTransactionInput,
 } from "../../src/lib/schema";
 import { monthDateRange, type MonthKey } from "../../src/lib/date";
 import type { CategoryMonthTotal, Member, Transaction, TransactionType } from "../../src/lib/types";
@@ -40,6 +42,13 @@ const sameName = (a: string, b: string) => a.toLocaleLowerCase("es") === b.toLoc
  * también con una base en memoria en los tests.
  */
 export function createTransactionsRepository(db: Db) {
+  /** Un movimiento solo puede asignarse a un miembro que exista y no esté archivado. */
+  function assertActiveMember(memberId: number | null) {
+    if (memberId === null) return;
+    const member = db.select().from(members).where(eq(members.id, memberId)).get();
+    if (!member || member.archived) throw new Error("Ese miembro no existe o está archivado.");
+  }
+
   return {
     listTransactions(month: MonthKey): Transaction[] {
       const { from, to } = monthDateRange(month);
@@ -54,10 +63,7 @@ export function createTransactionsRepository(db: Db) {
 
     createTransaction(input: TransactionInput): Transaction {
       const parsed = TransactionInputSchema.parse(input);
-      if (parsed.memberId !== null) {
-        const member = db.select().from(members).where(eq(members.id, parsed.memberId)).get();
-        if (!member || member.archived) throw new Error("Ese miembro no existe o está archivado.");
-      }
+      assertActiveMember(parsed.memberId);
       const row = db
         .insert(transactions)
         .values({
@@ -71,6 +77,28 @@ export function createTransactionsRepository(db: Db) {
         .returning()
         .get();
       return toPublic(row);
+    },
+
+    /** Edita todos los campos de un movimiento (menos `excluded`), con las mismas reglas que el alta. */
+    updateTransaction(input: UpdateTransactionInput): Transaction {
+      const { id, ...parsed } = UpdateTransactionSchema.parse(input);
+      assertActiveMember(parsed.memberId);
+      const existing = db.select({ id: transactions.id }).from(transactions).where(eq(transactions.id, id)).get();
+      if (!existing) throw new Error("Ese movimiento no existe.");
+      const row = db
+        .update(transactions)
+        .set({
+          type: parsed.type,
+          amount: Math.round(parsed.amount * 100),
+          category: parsed.category,
+          description: parsed.description,
+          date: parsed.date,
+          memberId: parsed.memberId,
+        })
+        .where(eq(transactions.id, id))
+        .returning()
+        .get();
+      return toPublic(row!);
     },
 
     deleteTransaction(id: number): void {

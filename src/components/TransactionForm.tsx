@@ -2,12 +2,18 @@
 
 import { useEffect, useId, useMemo, useState, type FormEvent } from "react";
 import { suggestedCategories } from "@/lib/categories";
+import { errorMessage } from "@/lib/error-message";
 import { resolveMemberChoice } from "@/lib/member-totals";
 import { TransactionInputSchema, type TransactionInput } from "@/lib/schema";
-import type { Member, TransactionType } from "@/lib/types";
+import type { Member, Transaction, TransactionType } from "@/lib/types";
 
 type Props = {
-  onAdd: (input: TransactionInput) => void | Promise<void>;
+  /** Se llama con los datos ya validados; el padre decide si es un alta o una edición. */
+  onSubmit: (input: TransactionInput) => void | Promise<void>;
+  /** Movimiento a editar: rellena el formulario y cambia el botón a "Guardar". */
+  initial?: Transaction;
+  /** Solo en edición: muestra un botón "Cancelar" que lo llama. */
+  onCancel?: () => void;
   /** Se llama al elegir una fecha completa, para que la vista pueda mostrar el mes correspondiente. */
   onDateChange?: (date: string) => void;
   /** Miembros que se pueden elegir (activos). Sin miembros, el campo "Quién" no aparece. */
@@ -27,14 +33,17 @@ function fetchCategories(type: TransactionType): Promise<string[]> {
   return window.api.transactions.categories(type);
 }
 
-export function TransactionForm({ onAdd, onDateChange, members = [] }: Props) {
-  const [type, setType] = useState<TransactionType>("expense");
-  const [amount, setAmount] = useState("");
-  const [category, setCategory] = useState("");
-  const [description, setDescription] = useState("");
-  const [date, setDate] = useState(todayISO());
+export function TransactionForm({ onSubmit, initial, onCancel, onDateChange, members = [] }: Props) {
+  const editing = initial !== undefined;
+  const [type, setType] = useState<TransactionType>(initial?.type ?? "expense");
+  const [amount, setAmount] = useState(initial ? String(initial.amount) : "");
+  const [category, setCategory] = useState(initial?.category ?? "");
+  const [description, setDescription] = useState(initial?.description ?? "");
+  const [date, setDate] = useState(initial?.date ?? todayISO());
   // `null` = todavía no se eligió: se propone el primer miembro. "" = "Sin asignar" elegido a mano.
-  const [chosenMember, setChosenMember] = useState<string | null>(null);
+  const [chosenMember, setChosenMember] = useState<string | null>(
+    initial ? (initial.memberId === null ? "" : String(initial.memberId)) : null,
+  );
   const [error, setError] = useState<string | null>(null);
   const [usedCategories, setUsedCategories] = useState<string[]>([]);
   const categoryListId = useId();
@@ -70,7 +79,14 @@ export function TransactionForm({ onAdd, onDateChange, members = [] }: Props) {
       return;
     }
 
-    await onAdd(result.data);
+    try {
+      await onSubmit(result.data);
+    } catch (err) {
+      setError(errorMessage(err));
+      return;
+    }
+    // En edición el padre cierra el formulario: no hace falta vaciarlo.
+    if (editing) return;
     setChosenMember(memberValue);
     setAmount("");
     setCategory("");
@@ -82,8 +98,12 @@ export function TransactionForm({ onAdd, onDateChange, members = [] }: Props) {
   return (
     <form
       onSubmit={handleSubmit}
-      className="flex flex-col gap-2 rounded-lg border border-zinc-200 bg-white p-3 dark:border-zinc-800 dark:bg-zinc-900"
+      aria-label={editing ? "Editar movimiento" : "Nuevo movimiento"}
+      className={`flex flex-col gap-2 rounded-lg border bg-white p-3 dark:bg-zinc-900 ${
+        editing ? "border-zinc-900 dark:border-zinc-300" : "border-zinc-200 dark:border-zinc-800"
+      }`}
     >
+      {editing && <p className="text-sm font-medium text-zinc-900 dark:text-zinc-50">Editar movimiento</p>}
       <div className="flex flex-wrap items-center gap-2">
         <div
           role="radiogroup"
@@ -185,8 +205,18 @@ export function TransactionForm({ onAdd, onDateChange, members = [] }: Props) {
           type="submit"
           className="shrink-0 rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-zinc-700 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200"
         >
-          Agregar
+          {editing ? "Guardar" : "Agregar"}
         </button>
+
+        {editing && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="shrink-0 rounded-md border border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-700 transition-colors hover:bg-zinc-100 dark:border-zinc-700 dark:text-zinc-300 dark:hover:bg-zinc-800"
+          >
+            Cancelar
+          </button>
+        )}
       </div>
 
       {error && <p className="text-sm text-red-600 dark:text-red-400">{error}</p>}

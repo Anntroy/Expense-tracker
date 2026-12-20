@@ -18,9 +18,10 @@ type Props = {
   emptyMessage?: string;
   onDelete: (id: number) => void;
   onToggleExcluded: (id: number, excluded: boolean) => void;
+  onEdit: (transaction: Transaction) => void;
 };
 
-export function TransactionList({ transactions, currency, members = [], emptyMessage = "Todavía no registraste ningún movimiento este mes.", onDelete, onToggleExcluded }: Props) {
+export function TransactionList({ transactions, currency, members = [], emptyMessage = "Todavía no registraste ningún movimiento este mes.", onDelete, onToggleExcluded, onEdit }: Props) {
   const memberNames = new Map(members.map((m) => [m.id, m.name]));
 
   if (transactions.length === 0) {
@@ -64,6 +65,28 @@ export function TransactionList({ transactions, currency, members = [], emptyMes
               {AMOUNT_STYLE[t.type].sign}
               {formatCurrency(t.amount, currency)}
             </span>
+            <button
+              type="button"
+              onClick={() => onEdit(t)}
+              aria-label="Editar movimiento"
+              title="Editar"
+              className="text-zinc-400 transition-colors hover:text-zinc-900 dark:hover:text-zinc-50"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.75}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="h-4 w-4"
+                aria-hidden="true"
+              >
+                <path d="M12 20h9" />
+                <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+              </svg>
+            </button>
             <button
               type="button"
               onClick={() => onToggleExcluded(t.id, !t.excluded)}

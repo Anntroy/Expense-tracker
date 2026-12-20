@@ -1,4 +1,4 @@
-import type { MonthRange, TransactionInput } from "./schema";
+import type { MonthRange, TransactionInput, UpdateTransactionInput } from "./schema";
 import type {
   AuthStatus,
   BackupExportResult,
@@ -16,6 +16,7 @@ export interface ElectronApi {
   transactions: {
     list: (month: MonthKey) => Promise<Transaction[]>;
     create: (input: TransactionInput) => Promise<Transaction>;
+    update: (input: UpdateTransactionInput) => Promise<Transaction>;
     delete: (id: number) => Promise<void>;
     setExcluded: (id: number, excluded: boolean) => Promise<void>;
     summary: (

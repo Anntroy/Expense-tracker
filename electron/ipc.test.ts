@@ -15,6 +15,7 @@ vi.mock("electron", () => ({
 vi.mock("./db/transactions", () => ({
   listTransactions: vi.fn(() => ["movimientos"]),
   createTransaction: vi.fn(() => "creado"),
+  updateTransaction: vi.fn(() => "editado"),
   deleteTransaction: vi.fn(),
   setTransactionExcluded: vi.fn(),
   summaryByCategory: vi.fn(() => ["resumen"]),
@@ -75,7 +76,7 @@ describe("IPC channels while the app is locked", () => {
     auth.lock();
 
     const dataChannels = [...handlers.keys()].filter((c) => !OPEN_CHANNELS.includes(c));
-    expect(dataChannels.length).toBeGreaterThanOrEqual(12); // por si se pierde algún registro
+    expect(dataChannels.length).toBeGreaterThanOrEqual(13); // por si se pierde algún registro
 
     for (const channel of dataChannels) {
       expect(() => call(channel), channel).toThrow(/bloqueada/);
@@ -83,6 +84,7 @@ describe("IPC channels while the app is locked", () => {
     // ...y nada llegó a tocar los datos.
     expect(data.listTransactions).not.toHaveBeenCalled();
     expect(data.createTransaction).not.toHaveBeenCalled();
+    expect(data.updateTransaction).not.toHaveBeenCalled();
     expect(fakeSettings.getCurrency).not.toHaveBeenCalled();
     // Importar reemplaza todos los datos y exportar los saca de la app: nunca con la app bloqueada.
     expect(fakeBackup.exportBackup).not.toHaveBeenCalled();
@@ -109,6 +111,8 @@ describe("IPC channels while the app is locked", () => {
     expect(data.listTransactions).toHaveBeenCalledWith("2026-09");
     expect(call("transactions:summary", { from: "2026-08", to: "2026-09" }, 3)).toEqual(["resumen"]);
     expect(data.summaryByCategory).toHaveBeenCalledWith({ from: "2026-08", to: "2026-09" }, 3);
+    expect(call("transactions:update", { id: 7, amount: 5 })).toBe("editado");
+    expect(data.updateTransaction).toHaveBeenCalledWith({ id: 7, amount: 5 });
     expect(call("settings:getCurrency")).toBe("USD");
     call("backup:import");
     expect(fakeBackup.importBackup).toHaveBeenCalled();

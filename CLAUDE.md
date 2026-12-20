@@ -123,6 +123,12 @@ App de escritorio para controlar los ingresos y gastos del mes.
 - Al elegir una fecha completa en `TransactionForm` (`onDateChange`), `MonthView` cambia al mes de esa fecha y muestra sus movimientos. Al agregar un movimiento cuya fecha cae en otro mes, también pasa a ese mes (`handleAdd`), para que el movimiento nuevo se vea enseguida.
 - `MonthNav` reacciona a cambios de `month` hechos desde fuera: si el mes queda fuera de la ventana de 6 pestañas, la desliza para que se vea. Solo lo hace cuando `month` cambia, así que deslizar con las flechas `◀ ▶` sigue sin cambiar la selección.
 
+## Editar movimientos
+
+- `updateTransaction` en `repository.ts` (canal `transactions:update`, `window.api.transactions.update`): valida con `UpdateTransactionSchema` (`TransactionInputSchema` + `id`), aplica la misma regla de miembro que el alta (`assertActiveMember`: rechaza inexistente o archivado) y lanza error si el id no existe. Cambia todos los campos salvo `excluded`.
+- UI: el lápiz de `TransactionList` (`onEdit`) pone el movimiento en `editing` de `MonthView`, que sustituye el formulario de alta por `TransactionForm` con `initial` (botón "Guardar" + "Cancelar"). `TransactionForm` llama a `onSubmit` y el padre decide alta o edición; los errores del proceso principal se muestran en el formulario (`errorMessage`). Tras guardar, la vista pasa al mes de la nueva fecha (`viewAfterAdd`, igual que el alta).
+- Un movimiento asignado a un miembro **archivado** no se puede guardar con ese miembro: el selector solo ofrece activos y propone el primero (o "Sin asignar" si no hay).
+
 ## Desactivar movimientos
 
 - La tabla `transactions` tiene la columna `excluded` (boolean, `default false`, migración `0001`). Un movimiento desactivado **se conserva y se sigue viendo en la lista** (atenuado y con el monto tachado), pero **no cuenta** en el resumen del mes (`page.tsx` lo filtra antes de sumar) ni en el donut (`expenseTotalsByCategory` lo ignora).

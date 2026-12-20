@@ -13,6 +13,7 @@ import {
   setMemberArchived,
   setTransactionExcluded,
   summaryByCategory,
+  updateTransaction,
 } from "./db/transactions";
 import type { Currency } from "../src/lib/types";
 
@@ -48,6 +49,7 @@ export function registerIpcHandlers({ auth, settings, backup }: Deps) {
   // --- Datos (con guardia)
   ipcMain.handle("transactions:list", guarded(listTransactions));
   ipcMain.handle("transactions:create", guarded(createTransaction));
+  ipcMain.handle("transactions:update", guarded(updateTransaction));
   ipcMain.handle("transactions:delete", guarded(deleteTransaction));
   ipcMain.handle("transactions:setExcluded", guarded(setTransactionExcluded));
   ipcMain.handle("transactions:summary", guarded(summaryByCategory));
