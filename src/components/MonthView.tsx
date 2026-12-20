@@ -132,7 +132,7 @@ export function MonthView({ month, onMonthChange, currency, members }: Props) {
             currency={currency}
           />
 
-          {editing ? (
+          {editing && (
             <TransactionForm
               key={editing.id}
               initial={editing}
@@ -140,13 +140,15 @@ export function MonthView({ month, onMonthChange, currency, members }: Props) {
               onCancel={() => setEditing(null)}
               members={members.filter((m) => !m.archived)}
             />
-          ) : (
+          )}
+          {/* Oculto (no desmontado) mientras se edita, para no perder un alta a medio escribir. */}
+          <div hidden={editing !== null}>
             <TransactionForm
               onSubmit={handleAdd}
               onDateChange={showMonthOf}
               members={members.filter((m) => !m.archived)}
             />
-          )}
+          </div>
 
           <CategoryDonut transactions={visible} currency={currency} />
 

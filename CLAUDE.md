@@ -126,7 +126,7 @@ App de escritorio para controlar los ingresos y gastos del mes.
 ## Editar movimientos
 
 - `updateTransaction` en `repository.ts` (canal `transactions:update`, `window.api.transactions.update`): valida con `UpdateTransactionSchema` (`TransactionInputSchema` + `id`), aplica la misma regla de miembro que el alta (`assertActiveMember`: rechaza inexistente o archivado) y lanza error si el id no existe. Cambia todos los campos salvo `excluded`.
-- UI: el lápiz de `TransactionList` (`onEdit`) pone el movimiento en `editing` de `MonthView`, que sustituye el formulario de alta por `TransactionForm` con `initial` (botón "Guardar" + "Cancelar"). `TransactionForm` llama a `onSubmit` y el padre decide alta o edición; los errores del proceso principal se muestran en el formulario (`errorMessage`). Tras guardar, la vista pasa al mes de la nueva fecha (`viewAfterAdd`, igual que el alta).
+- UI: el lápiz de `TransactionList` (`onEdit`) pone el movimiento en `editing` de `MonthView`, que oculta (sin desmontar, para conservar un alta a medias) el formulario de alta y muestra `TransactionForm` con `initial` (botón "Guardar" + "Cancelar"). `TransactionForm` llama a `onSubmit` y el padre decide alta o edición; los errores del proceso principal se muestran en el formulario (`errorMessage`). Tras guardar, la vista pasa al mes de la nueva fecha (`viewAfterAdd`, igual que el alta).
 - Un movimiento asignado a un miembro **archivado** no se puede guardar con ese miembro: el selector solo ofrece activos y propone el primero (o "Sin asignar" si no hay).
 
 ## Desactivar movimientos
